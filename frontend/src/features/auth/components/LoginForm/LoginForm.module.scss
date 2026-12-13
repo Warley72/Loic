@@ -1,0 +1,230 @@
+// Ported 1:1 from the Lyra login screen. Sizes are kept exactly as in the
+// original, so they are literal values instead of spacing tokens.
+
+.container {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+
+  min-height: 100vh;
+  padding: 40px 20px;
+
+  background-color: var(--color-bg);
+  text-align: center;
+  // The original has no global line-height.
+  line-height: normal;
+
+  opacity: 0;
+  animation: fadeIn 0.9s ease 0.3s forwards;
+}
+
+@keyframes fadeIn {
+  to {
+    opacity: 1;
+  }
+}
+
+.header {
+  margin-bottom: 50px;
+}
+
+.title {
+  margin: 0;
+
+  color: var(--color-text);
+
+  font-size: 6rem;
+  font-weight: 400;
+}
+
+.subtitle {
+  // The original relies on the browser's default paragraph margin.
+  margin: 1em 0;
+
+  color: var(--color-text-secondary);
+
+  font-size: 1.4rem;
+  font-weight: 400;
+}
+
+.content {
+  width: 100%;
+  max-width: 415px;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+
+  gap: 30px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+
+  gap: 8px;
+
+  text-align: left;
+
+  label {
+    color: var(--color-text);
+
+    font-size: 1.1rem;
+  }
+}
+
+.passwordHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  a {
+    color: var(--color-text);
+
+    font-size: 1rem;
+
+    text-decoration: underline;
+
+    &:hover {
+      opacity: 0.7;
+    }
+  }
+}
+
+.inputContainer {
+  display: flex;
+  align-items: center;
+
+  width: 100%;
+  height: 64px;
+
+  border: 1px solid var(--color-border);
+  border-radius: 7px;
+
+  padding: 0 16px;
+
+  background-color: var(--color-bg);
+
+  &:focus-within {
+    border-color: var(--color-border-focus);
+  }
+
+  input {
+    width: 100%;
+    height: 100%;
+
+    border: none;
+    outline: none;
+
+    color: var(--color-text);
+    background: transparent;
+
+    font-family: inherit;
+    font-size: 1rem;
+
+    &::placeholder {
+      color: var(--color-text-secondary);
+    }
+  }
+}
+
+.icon {
+  display: flex;
+  align-items: center;
+
+  margin-right: 14px;
+
+  color: var(--color-text-secondary);
+
+  font-size: 20px;
+}
+
+.showPassword {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 30px;
+  height: 30px;
+
+  padding: 0;
+
+  border: none;
+
+  color: var(--color-text-secondary);
+  background: transparent;
+
+  font-size: 18px;
+
+  cursor: pointer;
+
+  &:hover {
+    color: var(--color-text);
+  }
+}
+
+.error {
+  margin: -15px 0 0;
+
+  color: var(--color-danger);
+
+  font-size: 1rem;
+  text-align: left;
+}
+
+.submit {
+  width: 100%;
+  height: 65px;
+
+  margin-top: 0;
+
+  border: 1px solid var(--color-primary);
+  border-radius: 7px;
+
+  color: var(--color-on-primary);
+  background-color: var(--color-primary);
+
+  font-family: inherit;
+  font-size: 1.2rem;
+
+  cursor: pointer;
+
+  transition: 0.2s ease;
+
+  &:hover {
+    color: var(--color-primary);
+    background-color: var(--color-bg);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+
+    cursor: not-allowed;
+  }
+}
+
+.register {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  gap: 7px;
+
+  margin-top: 30px;
+
+  color: var(--color-text-secondary);
+
+  font-size: 1rem;
+
+  a {
+    color: var(--color-text);
+
+    text-decoration: underline;
+
+    &:hover {
+      opacity: 0.7;
+    }
+  }
+}

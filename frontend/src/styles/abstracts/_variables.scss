@@ -1,0 +1,44 @@
+// Design tokens that do not change between themes.
+// Theme-dependent colors live in styles/themes as CSS custom properties.
+
+// Typography
+// Indie Flower is loaded in app/layout.tsx and only ships weight 400.
+$font-base: var(--font-indie-flower), "Segoe Print", "Comic Sans MS", cursive;
+$font-mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+
+$font-sizes: (
+  xs: 0.75rem,
+  sm: 0.875rem,
+  md: 1rem,
+  lg: 1.125rem,
+  xl: 1.5rem,
+  xxl: 2rem,
+);
+
+// The only weight the font has; heavier values would be faked by the browser.
+$font-weight-regular: 400;
+
+$line-height-tight: 1.2;
+$line-height-base: 1.5;
+
+// Spacing scale: space(4) => 1rem
+$space-unit: 0.25rem;
+
+// Borders
+$radius-sm: 0.25rem;
+$radius-md: 0.5rem;
+$radius-lg: 1rem;
+$border-width: 1px;
+
+// Layout
+$content-max-width: 72rem;
+
+$breakpoints: (
+  sm: 640px,
+  md: 768px,
+  lg: 1024px,
+  xl: 1280px,
+);
+
+// Motion
+$transition-fast: 120ms ease-out;

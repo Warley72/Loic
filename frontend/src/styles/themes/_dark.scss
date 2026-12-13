@@ -1,0 +1,21 @@
+// Dark theme: the default. This is the Lyra palette (monochrome on near-black).
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-bg: #090909;
+  --color-surface: #111111;
+  --color-surface-hover: #141414;
+  --color-border: #3a3a3a;
+  --color-border-focus: #ffffff;
+  --color-text: #ffffff;
+  --color-text-secondary: #a0a0a0;
+  --color-text-muted: #666666;
+  --color-primary: #ffffff;
+  --color-on-primary: #090909;
+  --color-positive: #67d68b;
+  --color-negative: #ff624d;
+  --color-danger: #ff6b6b;
+  --color-overlay: rgb(0 0 0 / 70%);
+  --color-focus: #ffffff;
+}
