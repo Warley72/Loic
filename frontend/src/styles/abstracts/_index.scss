@@ -1,0 +1,5 @@
+// Entry point for SCSS Modules: @use "styles/abstracts" as *;
+// Only variables, functions and mixins here, so importing it emits no CSS.
+@forward "variables";
+@forward "functions";
+@forward "mixins";

@@ -1,0 +1,16 @@
+@use "sass:map";
+@use "variables" as v;
+
+// space(4) => 1rem
+@function space($steps) {
+  @return $steps * v.$space-unit;
+}
+
+// font-size(lg) => 1.125rem
+@function font-size($name) {
+  @if not map.has-key(v.$font-sizes, $name) {
+    @error "Unknown font size `#{$name}`.";
+  }
+
+  @return map.get(v.$font-sizes, $name);
+}
