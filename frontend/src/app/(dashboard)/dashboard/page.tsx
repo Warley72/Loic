@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { Placeholder } from "@/components/shared/Placeholder/Placeholder";
+import { Dashboard } from "@/features/dashboard/components/Dashboard/Dashboard";
 
 export const metadata: Metadata = {
   title: "Dashboard",
 };
 
 export default function DashboardPage() {
-  return <Placeholder title="Dashboard" />;
+  return <Dashboard />;
 }
