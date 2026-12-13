@@ -12,7 +12,7 @@
 
   background-color: var(--color-bg);
   text-align: center;
-  // The original has no global line-height.
+
   line-height: normal;
 
   opacity: 0;
@@ -39,7 +39,6 @@
 }
 
 .subtitle {
-  // The original relies on the browser's default paragraph margin.
   margin: 1em 0;
 
   color: var(--color-text-secondary);

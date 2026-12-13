@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { login } from "@/features/auth/services/auth.service";
 import { getErrorMessage } from "@/features/auth/utils/get-error-message";
+
 import styles from "./LoginForm.module.scss";
 
 const FALLBACK_ERROR = "Não foi possível entrar. Tente novamente.";
