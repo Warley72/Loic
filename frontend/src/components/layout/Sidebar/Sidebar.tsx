@@ -1,24 +1,24 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { useLogout } from "@/features/auth/hooks/use-logout";
 
 import styles from "./Sidebar.module.scss";
 
-type SidebarProps = {
-  onLogout: () => void;
-};
-
 const NAV_ITEMS = [
-  { href: "/dashboard", label: "Dashboard", icon: "⌂", active: true },
-  { href: "/transactions", label: "Transactions", icon: "⇄", active: false },
-  { href: "/accounts", label: "Accounts", icon: "▢", active: false },
-  { href: "/categories", label: "Categories", icon: "◇", active: false },
-  { href: "/reports", label: "Reports", icon: "▥", active: false },
-  { href: "/settings", label: "Settings", icon: "⚙", active: false },
+  { href: "/dashboard", label: "Dashboard", icon: "⌂" },
+  { href: "/transactions", label: "Transactions", icon: "⇄" },
+  { href: "/accounts", label: "Accounts", icon: "▢" },
+  { href: "/categories", label: "Categories", icon: "◇" },
+  { href: "/reports", label: "Reports", icon: "▥" },
+  { href: "/settings", label: "Settings", icon: "⚙" },
 ];
 
-export function Sidebar({ onLogout }: SidebarProps) {
+export function Sidebar() {
+  const pathname = usePathname();
+  const logout = useLogout();
   const [isOpen, setIsOpen] = useState(false);
 
   function closeSidebar() {
@@ -59,26 +59,30 @@ export function Sidebar({ onLogout }: SidebarProps) {
 
         <nav className={styles.navigation}>
           <ul>
-            {NAV_ITEMS.map((item) => (
-              <li key={item.href}>
-                <Link
-                  href={item.href}
-                  className={item.active ? styles.active : undefined}
-                  aria-current={item.active ? "page" : undefined}
-                  onClick={closeSidebar}
-                >
-                  <span className={styles.icon} aria-hidden="true">
-                    {item.icon}
-                  </span>
-                  <span>{item.label}</span>
-                </Link>
-              </li>
-            ))}
+            {NAV_ITEMS.map((item) => {
+              const isActive = pathname === item.href;
+
+              return (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    className={isActive ? styles.active : undefined}
+                    aria-current={isActive ? "page" : undefined}
+                    onClick={closeSidebar}
+                  >
+                    <span className={styles.icon} aria-hidden="true">
+                      {item.icon}
+                    </span>
+                    <span>{item.label}</span>
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         </nav>
 
         <div className={styles.logout}>
-          <button type="button" onClick={onLogout}>
+          <button type="button" onClick={logout}>
             <span className={styles.icon} aria-hidden="true">
               ⇥
             </span>
