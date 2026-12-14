@@ -58,6 +58,24 @@ TEST_DATABASE_URL="postgresql://loic:loic_dev_password@localhost:5432/loic?schem
 | `POST /auth/logout` | Não              | Encerra a sessão deste navegador e apaga o cookie            |
 | `GET /auth/me`      | Sim              | Devolve o usuário logado                                     |
 
+Contas, todas com login:
+
+| Rota                           | O que faz                                                                  |
+| ------------------------------ | -------------------------------------------------------------------------- |
+| `GET /accounts`                | Lista as contas em uso, cada uma com o saldo, e o saldo total              |
+| `GET /accounts?status=...`     | `archived` lista as arquivadas; `all` lista todas                          |
+| `POST /accounts`               | Cria: `{ name, type, institution?, lastDigits?, initialBalance? }`         |
+| `GET /accounts/:id`            | Uma conta, com o saldo                                                     |
+| `PATCH /accounts/:id`          | Altera os campos enviados. `null` limpa `institution` ou `lastDigits`      |
+| `POST /accounts/:id/archive`   | Arquiva: sai das listas e do total, os lançamentos ficam                   |
+| `POST /accounts/:id/unarchive` | Traz de volta                                                              |
+| `DELETE /accounts/:id`         | Exclui, só se a conta não tiver lançamentos (`409` se tiver)               |
+
+- `type` é `CHECKING`, `SAVINGS` ou `CASH`. A moeda é sempre BRL.
+- Valores entram e saem como texto decimal (`"1200.50"`); número em JSON é recusado.
+- `balance` é calculado a cada leitura: saldo inicial, mais entradas, menos saídas. Lançamentos pendentes não contam.
+- Cada usuário só alcança as próprias contas. A conta de outro usuário responde `404`, igual a uma que não existe.
+
 Toda rota exige login, a não ser que esteja marcada com `@Public()`. Uma rota nova já nasce protegida.
 
 Erros voltam como `{ "statusCode": 401, "message": "E-mail ou senha incorretos." }`. Em formulário com vários campos inválidos, `message` é uma lista com uma frase por problema.
@@ -84,9 +102,10 @@ src/
 ├── app.module.ts   Módulo raiz: configuração, limite de requisições, autenticação
 ├── config/         Leitura e validação das variáveis de ambiente
 ├── database/       PrismaService, o único cliente do banco
-├── common/         Validação das entradas com Zod
+├── common/         Validação das entradas com Zod e formato de dinheiro
 ├── users/          Cadastro (POST /users) e categorias padrão
 ├── auth/           Login, logout, usuário atual e sessões no banco
+├── accounts/       Contas e cálculo de saldo
 ├── health/         GET /health
 └── generated/      Cliente do Prisma (gerado, fora do git)
 test/               Testes de ponta a ponta

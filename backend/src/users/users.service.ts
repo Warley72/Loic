@@ -1,8 +1,9 @@
 import { ConflictException, Injectable } from '@nestjs/common';
 import { PasswordHasher } from '@nestjs/authentication';
 import type { AuthUser } from '../auth/auth.types.js';
+import { isPrismaError, PrismaErrorCode } from '../database/prisma-errors.js';
 import { PrismaService } from '../database/prisma.service.js';
-import { Prisma } from '../generated/prisma/client.js';
+import type { Prisma } from '../generated/prisma/client.js';
 import { DEFAULT_CATEGORIES } from './default-categories.js';
 import type { RegisterInput } from './users.schemas.js';
 
@@ -46,7 +47,7 @@ export class UsersService {
     } catch (error) {
       // The unique index on users.email decides, not a read before the
       // insert: two sign-ups with one email at the same time cannot both win.
-      if (isUniqueViolation(error)) {
+      if (isPrismaError(error, PrismaErrorCode.UniqueViolation)) {
         throw new ConflictException('Este e-mail já está cadastrado.');
       }
 
@@ -72,11 +73,4 @@ export class UsersService {
   async updatePasswordHash(id: string, passwordHash: string): Promise<void> {
     await this.prisma.user.update({ where: { id }, data: { passwordHash } });
   }
-}
-
-function isUniqueViolation(error: unknown): boolean {
-  return (
-    error instanceof Prisma.PrismaClientKnownRequestError &&
-    error.code === 'P2002'
-  );
 }
