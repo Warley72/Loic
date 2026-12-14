@@ -1,11 +1,8 @@
-// "-1200.5" => "− $ 1,200.50". Works on the decimal string directly, so the
-// amount never goes through a floating-point number.
-export function formatAmount(amount: string) {
-  const isNegative = amount.startsWith("-");
-  const [integer, fraction = ""] = amount.replace("-", "").split(".");
-  const grouped = integer.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+import { formatMoney } from "@/utils/format-money";
 
-  return `${isNegative ? "−" : "+"} $ ${grouped}.${fraction.padEnd(2, "0")}`;
+// "-1200.5" => "− $ 1,200.50", "3250.00" => "+ $ 3,250.00".
+export function formatAmount(amount: string) {
+  return formatMoney(amount, { showPlus: true });
 }
 
 const dateFormatter = new Intl.DateTimeFormat("en-US", {
