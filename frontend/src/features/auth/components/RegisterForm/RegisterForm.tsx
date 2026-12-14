@@ -151,7 +151,7 @@ export function RegisterForm() {
                   onChange={(event) => setPassword(event.target.value)}
                   placeholder="Create a password"
                   autoComplete="new-password"
-                  minLength={6}
+                  minLength={8}
                   required
                 />
 
@@ -179,7 +179,7 @@ export function RegisterForm() {
                   onChange={(event) => setConfirmation(event.target.value)}
                   placeholder="Confirm your password"
                   autoComplete="new-password"
-                  minLength={6}
+                  minLength={8}
                   required
                 />
 
@@ -195,7 +195,7 @@ export function RegisterForm() {
             </div>
 
             <p className={styles.helper}>
-              Password must contain at least 6 characters.
+              Password must contain at least 8 characters.
             </p>
 
             {error && (

@@ -4,7 +4,7 @@ API da plataforma Loic. Fica separada do frontend, que fala com ela apenas por H
 
 ## Stack
 
-NestJS 12, Prisma 7, PostgreSQL 17 e Zod. Testes com Vitest, lint com oxlint. Gerenciador de pacotes: pnpm.
+NestJS 12, Prisma 7, PostgreSQL 17 e Zod. Login e sessões com `@nestjs/authentication`, limite de requisições com `@nestjs/throttler`. Testes com Vitest, lint com oxlint. Gerenciador de pacotes: pnpm.
 
 O projeto é ESM: imports relativos terminam em `.js`, mesmo em arquivos `.ts`.
 
@@ -42,6 +42,37 @@ A API sobe em http://localhost:3333. Para conferir, abra http://localhost:3333/h
 | `pnpm db:migrate`  | Cria e aplica uma migration em desenvolvimento         |
 | `pnpm db:deploy`   | Aplica as migrations pendentes, sem criar novas        |
 
+Os testes de ponta a ponta que precisam de um PostgreSQL de verdade (cadastro, login e o armazenamento de sessões) só rodam quando `TEST_DATABASE_URL` aponta para um banco com as migrations aplicadas; sem ela, são pulados. Eles criam os próprios usuários e os apagam no fim. Use um banco de desenvolvimento, nunca um com dados reais:
+
+```bash
+TEST_DATABASE_URL="postgresql://loic:loic_dev_password@localhost:5432/loic?schema=public" pnpm test:e2e
+```
+
+## Rotas
+
+| Rota                | Precisa de login | O que faz                                                    |
+| ------------------- | ---------------- | ------------------------------------------------------------ |
+| `GET /health`       | Não              | Diz se a API alcança o banco                                 |
+| `POST /users`       | Não              | Cadastro: `{ name, email, password }`. Não faz login         |
+| `POST /auth/login`  | Não              | Login: `{ email, password }`. Devolve o usuário e o cookie   |
+| `POST /auth/logout` | Não              | Encerra a sessão deste navegador e apaga o cookie            |
+| `GET /auth/me`      | Sim              | Devolve o usuário logado                                     |
+
+Toda rota exige login, a não ser que esteja marcada com `@Public()`. Uma rota nova já nasce protegida.
+
+Erros voltam como `{ "statusCode": 401, "message": "E-mail ou senha incorretos." }`. Em formulário com vários campos inválidos, `message` é uma lista com uma frase por problema.
+
+## Login e sessão
+
+- A senha é guardada como hash scrypt. A senha em si nunca é gravada nem devolvida.
+- O login cria uma sessão no banco e devolve um cookie `__Host-sid`, que é `HttpOnly` (o JavaScript da página não consegue ler), `Secure` e `SameSite=Lax`. Nada fica em `localStorage`.
+- O banco guarda só o SHA-256 do valor do cookie. Uma cópia da tabela `sessions` não serve para entrar na conta de ninguém.
+- A sessão acaba 14 dias depois do login, ou depois de 3 dias sem uso, o que vier primeiro. Sair apaga a sessão na hora.
+- Só as páginas do frontend (`CORS_ORIGIN`) podem fazer login e usar o cookie em requisições que alteram dados. A mesma requisição vinda de outro site é recusada.
+- E-mail desconhecido e senha errada recebem a mesma resposta, no mesmo tempo, para a API não revelar quais e-mails têm conta.
+- Limite por endereço IP: 5 tentativas de login e 5 cadastros por minuto; 120 requisições por minuto no resto. O contador fica na memória do processo, então vale por instância da API.
+- No cadastro, o usuário recebe a própria cópia das categorias padrão.
+
 ## Estrutura
 
 ```text
@@ -50,9 +81,12 @@ prisma/
 └── migrations/     Migrations em SQL, na ordem em que foram criadas
 src/
 ├── main.ts         Cria a aplicação (CORS, porta)
-├── app.module.ts   Módulo raiz
+├── app.module.ts   Módulo raiz: configuração, limite de requisições, autenticação
 ├── config/         Leitura e validação das variáveis de ambiente
 ├── database/       PrismaService, o único cliente do banco
+├── common/         Validação das entradas com Zod
+├── users/          Cadastro (POST /users) e categorias padrão
+├── auth/           Login, logout, usuário atual e sessões no banco
 ├── health/         GET /health
 └── generated/      Cliente do Prisma (gerado, fora do git)
 test/               Testes de ponta a ponta
@@ -63,7 +97,7 @@ test/               Testes de ponta a ponta
 | Tabela          | O que guarda                                                        |
 | --------------- | ------------------------------------------------------------------- |
 | `users`         | Usuários. A senha fica só como hash                                 |
-| `sessions`      | Uma linha por refresh token emitido, só com o hash do token         |
+| `sessions`      | Uma linha por navegador logado, só com o hash do cookie de sessão   |
 | `accounts`      | Contas (corrente, poupança, dinheiro)                               |
 | `credit_cards`  | Cartões de crédito, com limite, dia de fechamento e de vencimento   |
 | `card_invoices` | Faturas: uma por cartão por mês                                     |

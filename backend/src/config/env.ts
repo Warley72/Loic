@@ -6,8 +6,12 @@ const envSchema = z.object({
     .default('development'),
   PORT: z.coerce.number().int().positive().default(3333),
   DATABASE_URL: z.url(),
-  // Origin of the web app, allowed to call the API with credentials.
-  CORS_ORIGIN: z.url().default('http://localhost:3000'),
+  // Origin of the web app: the only one allowed to call the API with the
+  // session cookie. Kept as browsers send it (scheme://host[:port], no path).
+  CORS_ORIGIN: z
+    .url()
+    .default('http://localhost:3000')
+    .transform((url) => new URL(url).origin),
 });
 
 export type Env = z.infer<typeof envSchema>;

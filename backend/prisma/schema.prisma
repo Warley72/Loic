@@ -30,7 +30,8 @@ model User {
   name         String
   // Stored lowercase; uniqueness is case-sensitive at the database level.
   email        String   @unique
-  // Argon2id hash. The password itself is never stored.
+  // scrypt hash, with its parameters and salt. The password itself is never
+  // stored.
   passwordHash String   @map("password_hash")
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -46,25 +47,29 @@ model User {
   @@map("users")
 }
 
-// One row per refresh token issued. Rotating a token revokes its row and
-// creates a new one in the same family; presenting a revoked token means it
-// leaked, and the whole family is revoked.
+// One row per signed-in browser, in the shape @nestjs/authentication reads
+// and writes (SessionRecord). Signing out deletes the row. The three times
+// are set by the application's clock, so they have no database default.
 model Session {
-  id        String    @id @default(uuid(7)) @db.Uuid
-  userId    String    @map("user_id") @db.Uuid
-  familyId  String    @map("family_id") @db.Uuid
-  // Hash of the refresh token. The token itself is never stored.
-  tokenHash String    @unique @map("token_hash")
-  userAgent String?   @map("user_agent")
-  ipAddress String?   @map("ip_address")
-  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
-  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(3)
-  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  // SHA-256 of the token in the session cookie. The token itself is never
+  // stored, so a copy of this table cannot be used to sign in.
+  id           String   @id
+  userId       String   @map("user_id") @db.Uuid
+  createdAt    DateTime @map("created_at") @db.Timestamptz(3)
+  // Absolute expiry: activity never extends a session past it.
+  expiresAt    DateTime @map("expires_at") @db.Timestamptz(3)
+  // Last activity, for the idle timeout.
+  lastActiveAt DateTime @map("last_active_at") @db.Timestamptz(3)
+  // Second-factor state ('pending' | 'verified'). Empty while the app has no
+  // second factor.
+  mfa          String?
+  // User agent and IP address of the sign-in.
+  metadata     Json?
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
-  @@index([familyId])
+  @@index([expiresAt])
   @@map("sessions")
 }
 

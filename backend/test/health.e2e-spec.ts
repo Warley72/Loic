@@ -12,7 +12,6 @@ describe('GET /health (e2e)', () => {
 
   beforeEach(async () => {
     queryRaw.mockReset();
-    process.env.DATABASE_URL ??= 'postgresql://user:pass@localhost:5432/test';
 
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
