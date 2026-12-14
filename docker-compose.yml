@@ -1,0 +1,22 @@
+# Local development services. Credentials here are for your machine only.
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: loic-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: loic
+      POSTGRES_PASSWORD: loic_dev_password
+      POSTGRES_DB: loic
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U loic -d loic"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres_data:
