@@ -1,15 +1,9 @@
 import { dashboardMock } from "../../data/dashboard.mock";
 import { formatCurrency } from "../../utils/format-currency";
 
-import styles from "./RecentTransactions.module.scss";
+import { getCategoryIcon } from "@/features/transactions/utils/category-icons";
 
-const icons: Record<string, string> = {
-  Income: "▣",
-  Food: "⌑",
-  Housing: "⌂",
-  Transport: "↔",
-  Health: "✚",
-};
+import styles from "./RecentTransactions.module.scss";
 
 export function RecentTransactions() {
   return (
@@ -25,7 +19,7 @@ export function RecentTransactions() {
           return (
             <li key={transaction.id}>
               <span className={styles.icon} aria-hidden="true">
-                {icons[transaction.category] ?? "•"}
+                {getCategoryIcon(transaction.category)}
               </span>
 
               <div className={styles.description}>

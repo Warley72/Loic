@@ -1,5 +1,5 @@
+import { StatCard } from "@/components/shared/StatCard/StatCard";
 import { dashboardMock } from "../../data/dashboard.mock";
-import { StatCard } from "./StatCard";
 
 import styles from "./Overview.module.scss";
 

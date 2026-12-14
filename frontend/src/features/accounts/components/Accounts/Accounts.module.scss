@@ -1,0 +1,180 @@
+// Follows the visual language of the dashboard (ported from Lyra): same
+// paddings, borders, radii and font sizes, as literal values.
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+
+  padding: 6px 30px 30px;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  h2 {
+    margin: 0;
+
+    font-size: 24px;
+    font-weight: 400;
+    line-height: normal;
+  }
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+
+  min-width: 0;
+
+  padding: 20px;
+
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+.cardHeader {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+
+  width: 22px;
+  height: 22px;
+
+  // Fixed grays from the original.
+  border: 1px solid #b8b8b8;
+  border-radius: 3px;
+
+  color: #e9e9e9;
+
+  font-size: 13px;
+  line-height: 1;
+}
+
+.identity {
+  display: grid;
+  gap: 5px;
+
+  min-width: 0;
+
+  strong {
+    overflow: hidden;
+
+    font-size: 1.25rem;
+    font-weight: 400;
+    line-height: 1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  span {
+    color: var(--color-text-secondary);
+
+    font-size: 0.875rem;
+    line-height: 1.2;
+  }
+}
+
+.digits {
+  margin-left: auto;
+
+  color: var(--color-text-secondary);
+
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.amount {
+  display: grid;
+  gap: 10px;
+
+  span {
+    color: var(--color-text-secondary);
+
+    font-size: 18px;
+    line-height: 1;
+  }
+
+  strong {
+    font-size: 2rem;
+    font-weight: 400;
+    line-height: 1;
+  }
+}
+
+.usage {
+  display: grid;
+  gap: 10px;
+
+  color: var(--color-text-secondary);
+
+  font-size: 0.875rem;
+  line-height: 1.2;
+}
+
+.progress {
+  height: 9px;
+
+  overflow: hidden;
+
+  border-radius: 999px;
+
+  background: var(--color-border);
+
+  span {
+    display: block;
+
+    height: 100%;
+
+    border-radius: inherit;
+
+    background: var(--color-primary);
+  }
+}
+
+.usageDetails {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 16px;
+}
+
+@media (max-width: 1100px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 800px) {
+  .page {
+    padding: 6px 20px 24px;
+  }
+}
+
+@media (max-width: 600px) {
+  .page {
+    padding: 6px 14px 20px;
+  }
+
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
