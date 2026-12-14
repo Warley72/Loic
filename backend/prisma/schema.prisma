@@ -1,0 +1,312 @@
+// Database schema of the Loic backend.
+//
+// Rules that hold for every model:
+// - Money is NUMERIC(14,2) and always positive; the transaction type gives
+//   the direction. Never Float.
+// - Every financial row belongs to a user (user_id). Deleting a user deletes
+//   everything they own.
+// - Accounts, cards and categories are archived (archived_at), not deleted,
+//   so past transactions keep pointing at them.
+// - Balances and totals are not stored: they are computed from transactions.
+// - Some rules live in the migration SQL because Prisma cannot express them
+//   (CHECK constraints and a partial unique index). They are listed next to
+//   the model they protect.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------------------------------------------------------------------------
+// Users and sessions
+// ---------------------------------------------------------------------------
+
+model User {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  name         String
+  // Stored lowercase; uniqueness is case-sensitive at the database level.
+  email        String   @unique
+  // Argon2id hash. The password itself is never stored.
+  passwordHash String   @map("password_hash")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  sessions     Session[]
+  accounts     Account[]
+  creditCards  CreditCard[]
+  cardInvoices CardInvoice[]
+  categories   Category[]
+  transactions Transaction[]
+  budgets      Budget[]
+
+  @@map("users")
+}
+
+// One row per refresh token issued. Rotating a token revokes its row and
+// creates a new one in the same family; presenting a revoked token means it
+// leaked, and the whole family is revoked.
+model Session {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  familyId  String    @map("family_id") @db.Uuid
+  // Hash of the refresh token. The token itself is never stored.
+  tokenHash String    @unique @map("token_hash")
+  userAgent String?   @map("user_agent")
+  ipAddress String?   @map("ip_address")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([familyId])
+  @@map("sessions")
+}
+
+// ---------------------------------------------------------------------------
+// Accounts and credit cards
+// ---------------------------------------------------------------------------
+
+enum AccountType {
+  CHECKING
+  SAVINGS
+  CASH
+
+  @@map("account_type")
+}
+
+// A place where money sits. Balance = initial_balance + incoming - outgoing
+// transactions.
+model Account {
+  id             String      @id @default(uuid(7)) @db.Uuid
+  userId         String      @map("user_id") @db.Uuid
+  name           String
+  institution    String?
+  type           AccountType
+  // ISO 4217 code.
+  currency       String      @default("BRL") @db.Char(3)
+  initialBalance Decimal     @default(0) @map("initial_balance") @db.Decimal(14, 2)
+  lastDigits     String?     @map("last_digits") @db.VarChar(4)
+  archivedAt     DateTime?   @map("archived_at") @db.Timestamptz(3)
+  createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+
+  @@index([userId])
+  @@map("accounts")
+}
+
+// Migration SQL: credit_limit >= 0; closing_day and due_day between 1 and 31.
+model CreditCard {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+  name        String
+  institution String?
+  currency    String    @default("BRL") @db.Char(3)
+  creditLimit Decimal   @map("credit_limit") @db.Decimal(14, 2)
+  // Day of the month the invoice closes and the day it is due.
+  closingDay  Int       @map("closing_day") @db.SmallInt
+  dueDay      Int       @map("due_day") @db.SmallInt
+  lastDigits  String?   @map("last_digits") @db.VarChar(4)
+  archivedAt  DateTime? @map("archived_at") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  invoices     CardInvoice[]
+  transactions Transaction[]
+
+  @@index([userId])
+  @@map("credit_cards")
+}
+
+enum InvoiceStatus {
+  OPEN
+  CLOSED
+  PAID
+
+  @@map("invoice_status")
+}
+
+// One invoice per card per month. Its total is the sum of its transactions.
+model CardInvoice {
+  id                   String        @id @default(uuid(7)) @db.Uuid
+  userId               String        @map("user_id") @db.Uuid
+  creditCardId         String        @map("credit_card_id") @db.Uuid
+  // First day of the month the invoice refers to.
+  referenceMonth       DateTime      @map("reference_month") @db.Date
+  closingDate          DateTime      @map("closing_date") @db.Date
+  dueDate              DateTime      @map("due_date") @db.Date
+  status               InvoiceStatus @default(OPEN)
+  paidAt               DateTime?     @map("paid_at") @db.Timestamptz(3)
+  // The bank-account transaction (TRANSFER_OUT) that paid this invoice.
+  paymentTransactionId String?       @unique @map("payment_transaction_id") @db.Uuid
+  createdAt            DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user               User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  creditCard         CreditCard    @relation(fields: [creditCardId], references: [id], onDelete: NoAction)
+  paymentTransaction Transaction?  @relation("InvoicePayment", fields: [paymentTransactionId], references: [id], onDelete: SetNull)
+  transactions       Transaction[] @relation("InvoiceItems")
+
+  @@unique([creditCardId, referenceMonth])
+  @@index([userId])
+  @@map("card_invoices")
+}
+
+// ---------------------------------------------------------------------------
+// Categories
+// ---------------------------------------------------------------------------
+
+enum CategoryType {
+  INCOME
+  EXPENSE
+
+  @@map("category_type")
+}
+
+// Every user gets their own copy of the default categories at sign-up, so
+// each category has exactly one owner and can be renamed or archived freely.
+model Category {
+  id         String       @id @default(uuid(7)) @db.Uuid
+  userId     String       @map("user_id") @db.Uuid
+  name       String
+  type       CategoryType
+  icon       String?
+  // True for the categories created at sign-up, false for the user's own.
+  isDefault  Boolean      @default(false) @map("is_default")
+  archivedAt DateTime?    @map("archived_at") @db.Timestamptz(3)
+  createdAt  DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+  budgets      Budget[]
+
+  @@unique([userId, type, name])
+  @@map("categories")
+}
+
+// ---------------------------------------------------------------------------
+// Transactions
+// ---------------------------------------------------------------------------
+
+// The type gives the direction of the (always positive) amount. Transfers
+// are two rows sharing a transfer_id: TRANSFER_OUT on the source account and
+// TRANSFER_IN on the destination. Reports of income and expenses ignore both.
+enum TransactionType {
+  INCOME
+  EXPENSE
+  TRANSFER_IN
+  TRANSFER_OUT
+
+  @@map("transaction_type")
+}
+
+enum TransactionSource {
+  MANUAL
+  IMPORTED
+
+  @@map("transaction_source")
+}
+
+enum TransactionStatus {
+  // Reported by the bank but not settled yet; may still change.
+  PENDING
+  POSTED
+
+  @@map("transaction_status")
+}
+
+// Migration SQL: amount > 0; exactly one of account_id / credit_card_id is
+// set; card_invoice_id only with credit_card_id; the three installment
+// columns are set together, with 1 <= installment_number <= installment_total
+// and installment_total >= 2.
+model Transaction {
+  id          String            @id @default(uuid(7)) @db.Uuid
+  userId      String            @map("user_id") @db.Uuid
+  type        TransactionType
+  amount      Decimal           @db.Decimal(14, 2)
+  description String
+  notes       String?
+  // The day it happened, with no time and no timezone.
+  occurredOn  DateTime          @map("occurred_on") @db.Date
+  status      TransactionStatus @default(POSTED)
+
+  // Where it happened: a bank account or a credit card, never both.
+  accountId     String? @map("account_id") @db.Uuid
+  creditCardId  String? @map("credit_card_id") @db.Uuid
+  // Card purchases belong to the invoice they fall into.
+  cardInvoiceId String? @map("card_invoice_id") @db.Uuid
+  // Empty for transfers and for transactions not classified yet.
+  categoryId    String? @map("category_id") @db.Uuid
+
+  // Shared by the two rows of a transfer.
+  transferId String? @map("transfer_id") @db.Uuid
+
+  // A purchase in installments is one row per installment, in consecutive
+  // invoices, sharing installment_group_id.
+  installmentGroupId String? @map("installment_group_id") @db.Uuid
+  installmentNumber  Int?    @map("installment_number") @db.SmallInt
+  installmentTotal   Int?    @map("installment_total") @db.SmallInt
+
+  // Imported rows carry the provider's identifier, unique per account or
+  // card, so importing the same data twice never duplicates a transaction.
+  source     TransactionSource @default(MANUAL)
+  externalId String?           @map("external_id")
+  importedAt DateTime?         @map("imported_at") @db.Timestamptz(3)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  account     Account?     @relation(fields: [accountId], references: [id], onDelete: NoAction)
+  creditCard  CreditCard?  @relation(fields: [creditCardId], references: [id], onDelete: NoAction)
+  cardInvoice CardInvoice? @relation("InvoiceItems", fields: [cardInvoiceId], references: [id], onDelete: NoAction)
+  category    Category?    @relation(fields: [categoryId], references: [id], onDelete: NoAction)
+  paidInvoice CardInvoice? @relation("InvoicePayment")
+
+  @@unique([accountId, externalId])
+  @@unique([creditCardId, externalId])
+  @@index([userId, occurredOn(sort: Desc)])
+  @@index([accountId, occurredOn(sort: Desc)])
+  @@index([creditCardId, occurredOn(sort: Desc)])
+  @@index([categoryId, occurredOn(sort: Desc)])
+  @@index([cardInvoiceId])
+  @@index([transferId])
+  @@index([installmentGroupId])
+  @@map("transactions")
+}
+
+// ---------------------------------------------------------------------------
+// Budgets
+// ---------------------------------------------------------------------------
+
+// A spending limit for one month. With a category it limits that category;
+// without one it is the overall budget of the month.
+// Migration SQL: amount > 0; at most one overall budget per user and month
+// (a partial unique index, because NULL category_id values do not collide in
+// the unique constraint below).
+model Budget {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  categoryId String?  @map("category_id") @db.Uuid
+  // First day of the month the budget applies to.
+  month      DateTime @db.Date
+  amount     Decimal  @db.Decimal(14, 2)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category Category? @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, month, categoryId])
+  @@map("budgets")
+}
