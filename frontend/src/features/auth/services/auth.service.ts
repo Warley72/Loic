@@ -18,11 +18,16 @@ export function register(data: RegisterRequest): Promise<void> {
   });
 }
 
-// The session is expected to come back as an httpOnly cookie, so no token
-// is read or stored here. Revisit when the backend auth contract exists.
+// The session comes back as an HttpOnly cookie, which the browser keeps and
+// sends by itself: no token is read or stored here.
 export function login(credentials: LoginRequest): Promise<void> {
   return apiFetch<void>("/auth/login", {
     method: "POST",
     body: credentials,
   });
+}
+
+// Ends the session on the API, which also clears the cookie.
+export function logout(): Promise<void> {
+  return apiFetch<void>("/auth/logout", { method: "POST" });
 }

@@ -22,8 +22,8 @@ export async function apiFetch<T>(
 ): Promise<T> {
   const response = await fetch(new URL(path, env.NEXT_PUBLIC_API_URL), {
     ...init,
-    // Session cookies are sent to the API. Revisit when the auth
-    // strategy for the web app is decided.
+    // Sends the session cookie to the API, which is on another origin, and
+    // lets the API set it on sign-in.
     credentials: "include",
     headers: {
       Accept: "application/json",
