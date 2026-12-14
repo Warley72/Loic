@@ -1,0 +1,243 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 20px;
+
+  background: var(--color-overlay);
+
+  z-index: 1000;
+}
+
+.modal {
+  width: min(100%, 430px);
+  max-height: calc(100vh - 40px);
+
+  overflow-y: auto;
+
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+.form {
+  padding: 18px;
+
+  form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  margin-bottom: 20px;
+
+  h1 {
+    margin: 0;
+
+    color: var(--color-text);
+
+    font-size: 1.25em;
+    font-weight: 400;
+    line-height: normal;
+  }
+}
+
+.backButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 20px;
+  height: 20px;
+
+  padding: 0;
+
+  border: 0;
+
+  background: transparent;
+  color: var(--color-text);
+
+  font-size: 1.25em;
+
+  cursor: pointer;
+
+  &:hover {
+    opacity: 0.7;
+  }
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  > span,
+  > label {
+    color: var(--color-text);
+
+    font-size: 0.875rem;
+    font-weight: 400;
+  }
+
+  input,
+  select,
+  textarea {
+    width: 100%;
+
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+    outline: none;
+
+    background: var(--color-bg);
+    color: var(--color-text);
+
+    font-family: inherit;
+    font-size: 0.875rem;
+
+    &:focus {
+      border-color: var(--color-border-focus);
+    }
+  }
+
+  input,
+  select {
+    height: 28px;
+
+    padding: 0 9px;
+  }
+
+  textarea {
+    height: 46px;
+
+    padding: 8px 9px;
+
+    resize: vertical;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--color-text-secondary);
+  }
+}
+
+.typeOptions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+
+  button {
+    height: 28px;
+
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+
+    background: var(--color-bg);
+    color: var(--color-text);
+
+    font-size: 0.875rem;
+
+    cursor: pointer;
+
+    &:hover {
+      background: var(--color-surface-hover);
+    }
+
+    &:active {
+      transform: scale(0.98);
+    }
+  }
+
+  // Income: fixed greens from the original.
+  button:first-child {
+    border-color: #267a45;
+
+    background: rgb(20 70 40 / 25%);
+    color: var(--color-positive);
+
+    &:hover {
+      background: var(--color-surface-hover);
+    }
+  }
+
+  // Expense
+  button:last-child {
+    color: var(--color-negative);
+  }
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  gap: 8px;
+
+  margin-top: 0;
+
+  button {
+    height: 28px;
+
+    border-radius: 4px;
+
+    font-family: inherit;
+    font-size: 0.875rem;
+
+    cursor: pointer;
+
+    &:active {
+      transform: scale(0.98);
+    }
+  }
+
+  button:first-child {
+    border: 1px solid var(--color-border);
+
+    background: var(--color-bg);
+    color: var(--color-text);
+
+    &:hover {
+      background: var(--color-surface-hover);
+    }
+  }
+
+  button:last-child {
+    border: 1px solid var(--color-primary);
+
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+
+    &:hover {
+      opacity: 0.85;
+    }
+  }
+}
+
+@media (max-width: 500px) {
+  .overlay {
+    padding: 12px;
+  }
+
+  .modal {
+    width: 100%;
+  }
+
+  .form {
+    padding: 16px;
+  }
+}

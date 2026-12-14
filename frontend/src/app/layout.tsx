@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Indie_Flower } from "next/font/google";
 import { Providers } from "./providers";
+
 import "./globals.scss";
 
 const indieFlower = Indie_Flower({
